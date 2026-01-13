@@ -1,0 +1,14 @@
+[build]
+  command = ""
+  publish = "public"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/resolve"
+  to = "/.netlify/functions/resolve"
+  status = 200
+
+[[redirects]]
+  from = "/api/stream"
+  to = "/.netlify/functions/stream"
+  status = 200

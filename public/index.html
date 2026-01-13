@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TeraBox Player</title>
+  <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
+  <style>
+    html, body { height: 100%; margin: 0; background: #000; }
+    #app { display: flex; flex-direction: column; height: 100%; }
+    #controls { padding: 10px; background: #111; color: #fff; }
+    #player-wrap { flex: 1; }
+    .video-js { width: 100%; height: 100%; }
+    input, button { padding: 8px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="controls">
+      <input type="url" id="link" placeholder="https://1024terabox.com/s/..." style="width:60%;" />
+      <button id="play">Play</button>
+    </div>
+    <div id="player-wrap">
+      <video id="player" class="video-js vjs-big-play-centered" controls preload="auto"></video>
+    </div>
+  </div>
+
+  <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/videojs-contrib-ads@6.9.0/dist/videojs-contrib-ads.min.js"></script>
+  <script>
+    const player = videojs('player');
+    player.ads();
+
+    async function resolve(link) {
+      const res = await fetch('/api/resolve', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ link })
+      });
+      return res.json();
+    }
+
+    async function resolveAndPlay(link) {
+      const data = await resolve(link);
+      if (data.error) { alert(data.error); return; }
+
+      // Preroll ad (replace with your ad/VAST integration)
+      player.trigger('readyforpreroll');
+      player.on('readyforpreroll', () => {
+        player.ads.startLinearAdMode();
+        player.src({ src: 'https://cdn.jsdelivr.net/gh/videojs/videojs-contrib-ads/examples/assets/oceans.mp4', type: 'video/mp4' });
+        player.one('ended', () => {
+          player.ads.endLinearAdMode();
+          // Play main content via proxy to avoid CORS
+          const type = data.resolved_url.endsWith('.m3u8') ? 'application/x-mpegURL' : 'video/mp4';
+          player.src({ src: data.proxy_url, type });
+          player.play();
+        });
+      });
+    }
+
+    document.getElementById('play').addEventListener('click', () => {
+      const link = document.getElementById('link').value.trim();
+      if (!link) return alert('Paste a TeraBox share link');
+      resolveAndPlay(link);
+    });
+  </script>
+</body>
+</html>
